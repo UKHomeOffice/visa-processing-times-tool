@@ -1,22 +1,32 @@
-FROM quay.io/ukhomeofficedigital/hof-nodejs:20.19.0-alpine3.21@sha256:aad584fa26cb2838739527166c8965d95d0d2d9b88cfd5e3e2d3b8647ae03101
+# -----------------------------
+# Stage 1: Builder
+# -----------------------------
+FROM quay.io/ukhomeofficedigital/hof-nodejs:24.22.3_1-alpine@sha256:8533bcedc2dc86aceadaa8bab422931e8a33a81504c67247392eeffec6603cd5 AS builder
+
+USER root
+WORKDIR /app
+
+COPY . /app
+
+RUN yarn install --frozen-lockfile --production
+
+# -----------------------------
+# Stage 2: Runtime
+# -----------------------------
+FROM quay.io/ukhomeofficedigital/hof-nodejs:24.22.3_1-alpine@sha256:8533bcedc2dc86aceadaa8bab422931e8a33a81504c67247392eeffec6603cd5
+
 USER root
 
-# Update the package index and upgrade all installed packages to their latest versions
-RUN apk update && apk upgrade --no-cache
-
-# Setup nodejs group & nodejs user
 RUN addgroup --system nodejs --gid 998 && \
     adduser --system nodejs --uid 999 --home /app/ && \
     chown -R 999:998 /app/
 
-USER 999
-
 WORKDIR /app
 
-COPY --chown=999:998 . /app
+COPY --from=builder --chown=999:998 /app/node_modules /app/node_modules
+COPY --from=builder --chown=999:998 /app/. /app
 
-RUN yarn install --frozen-lockfile --production --ignore-optional && \
-    yarn run postinstall
+USER 999
 
 HEALTHCHECK --interval=5m --timeout=3s \
  CMD curl --fail http://localhost:8080 || exit 1

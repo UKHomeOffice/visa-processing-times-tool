@@ -1,0 +1,17 @@
+{{<partials-page}}
+  {{$page-content}}
+    <div class="govuk-panel govuk-panel--confirmation">
+        {{#markdown}}received-reply-date{{/markdown}}
+    </div>
+    {{#markdown}}priority-outcome-outside-more-info{{/markdown}}
+    {{<partials-outcome-outside-warning-msg}}
+      {{$warning-text}}
+        {{#t}}pages.priority-outcome-outside.warning-msg{{/t}}
+      {{/warning-text}}
+    {{/partials-outcome-outside-warning-msg}}
+    {{#markdown}}priority-outcome-outside-why-longer{{/markdown}}
+    <div class="govuk-inset-text">
+      {{#markdown}}outside-feedback-link{{/markdown}}
+    </div>
+  {{/page-content}}
+{{/partials-page}}

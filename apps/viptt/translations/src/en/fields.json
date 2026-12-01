@@ -10,6 +10,32 @@
       }
     }
   },
+  "premium": {
+    "legend": "Did you pay for a faster decision?",
+    "options": {
+      "premium-none": {
+        "label": "No, I did not pay for a faster decision"
+      },
+      "premium-priority": {
+        "label": "Yes, I paid for the 'priority service'"
+      },
+      "premium-super-priority": {
+        "label": "Yes, I paid for the 'super priority service'"
+      }
+    }
+  },
+  "applied-for-family-visa": {
+    "legend": "Did you apply for a family visa or to settle in the UK?",
+    "hint": "Family visas are used to join a family member who is already a British citizen or has settled status (indefinite leave to remain).",
+    "options": {
+      "yes": {
+        "label" : "Yes"
+      },
+      "no": {
+        "label" : "No"
+      }
+    }
+  },
   "why-did-you-apply-inside": {
     "legend": "Why did you apply for a visa or extension?",
     "options": {
