@@ -10,7 +10,6 @@ Dockerfile
 docker-compose.yml
 .devcontainer
 .cache
-.drone.yml
 bin
 kube
 yarn-error.log
@@ -30,3 +29,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .github
+charts/*
+e2e-tests/*
+playwright.config.ts
