@@ -38,3 +38,17 @@ jobs:
       chart_directory: ${{ inputs.chart_directory || github.event.inputs.chart_directory || 'charts/viptt' }}
       helm_version: ${{ inputs.helm_version || github.event.inputs.helm_version || '' }}
       run_unittest: true
+
+  helper-tests:
+    if: ${{ github.event.repository.name == 'visa-processing-times-tool' && (inputs.chart_directory || github.event.inputs.chart_directory || 'charts/viptt') == 'charts/viptt' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/actions/setup@b73f46fb185e204963576df97bca1ed7c77039b4
+        with:
+          helm_version: ${{ inputs.helm_version || github.event.inputs.helm_version || '' }}
+          install_unittest: true
+      - name: Test app name helper
+        run: bash test/helm/app-name-test.sh
