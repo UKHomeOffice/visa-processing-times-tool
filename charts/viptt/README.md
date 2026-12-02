@@ -185,6 +185,17 @@ The remote secret is expected to be a JSON object whose keys are the environment
 
 Precedence is worth noting. `envFrom` sources are applied in order, so this Secret overrides any key of the same name in the ConfigMap. Variables set explicitly in the container `env` list (`TZ`, `NODE_TLS_REJECT_UNAUTHORIZED`, `REDIS_PORT`, `REDIS_HOST`, `USE_MOCKS`, `SESSION_SECRET`, `NOTIFY_KEY`, `QUERY_KEY`) always win and cannot be overridden this way.
 
+## Validation
+
+From the repository root, with Helm and the `helm-unittest` plugin installed:
+
+```sh
+helm lint charts/viptt
+bash test/helm/app-name-test.sh
+```
+
+The helper tests use a temporary chart fixture so test resources are not included in deployments.
+
 ## Customization
 
 ### Custom ConfigMap Values
