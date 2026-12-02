@@ -33,8 +33,7 @@ on:
 
 jobs:
   validation:
-    # Pinned to main until a release tag includes the helm-unittest --verify=false fix
-    uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/.github/workflows/validation.yml@9d46599e2c96a92978082ec806b4e2cd27387bd6
+    uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/.github/workflows/validation.yml@312d0d28c0941f932c1ae9c5233aad8d9c4b2466 #1.1.2
     with:
       chart_directory: ${{ inputs.chart_directory || github.event.inputs.chart_directory || 'charts/viptt' }}
       helm_version: ${{ inputs.helm_version || github.event.inputs.helm_version || '' }}
