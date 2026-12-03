@@ -1,7 +1,7 @@
 # -----------------------------
 # Stage 1: Builder
 # -----------------------------
-FROM qquay.io/ukhomeofficedigital/hof-nodejs:24.22.3_5-alpine@sha256:1bae6ccb2ff61d4fccb5f5d4e32262ba04b5ed594d0f450eab5f58e329e14ebf AS builder
+FROM quay.io/ukhomeofficedigital/hof-nodejs:24.22.3_5-alpine@sha256:1bae6ccb2ff61d4fccb5f5d4e32262ba04b5ed594d0f450eab5f58e329e14ebf AS builder
 
 USER root
 WORKDIR /app
