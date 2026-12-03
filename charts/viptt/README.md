@@ -8,7 +8,7 @@ This Helm chart packages the VIPTT application with all its components:
 - **Application Deployment**: Main VIPTT app with Nginx proxy sidecar
 - **Redis Cache**: Session and data caching
 - **Services**: ClusterIP services for app and Redis
-- **Ingress**: External and internal ingress with TLS support
+- **Ingress**: External and internal ingress (TLS and load balancer settings are supplied through ingress annotations)
 - **Network Policies**: Security controls for pod-to-pod communication
 - **ConfigMaps**: Application configuration management
 
@@ -29,11 +29,12 @@ This Helm chart packages the VIPTT application with all its components:
     ├── app-networkpolicy-egress.yaml
     ├── app-networkpolicy-external.yaml
     ├── app-networkpolicy-internal.yaml
+    ├── app-pdb.yaml               # Pod Disruption Budget (replicas > 1)
     ├── redis-deployment.yaml      # Redis deployment
     ├── redis-service.yaml         # Redis service
     ├── redis-configmap.yaml       # Redis configuration
     ├── redis-networkpolicy.yaml   # Redis network policy
-    └── external-secrets.yaml
+    └── external-secrets.yaml      # ExternalSecrets for secrets with a remoteKey
 ```
 
 ## Configuration
@@ -56,7 +57,7 @@ app:
 image:
   repository: <image-repository>
   tag: <image-tag>
-  pullPolicy: Always
+  pullPolicy: IfNotPresent
 
 nginx:
   image: <nginx-image>
@@ -64,6 +65,10 @@ nginx:
     - name: <nginx-env-var-name>
       value: <nginx-env-var-value>
 ```
+
+`nginx.env` is optional and is not set in the default `values.yaml`.
+
+Other optional values: `command` overrides the app container command, `tolerations` sets pod tolerations, `nameOverride` and `fullnameOverride` override chart naming, and `branch.enabled` with `branch.name` appends a branch suffix to the app name (used for per-branch deployments).
 
 #### Labels
 
@@ -94,9 +99,12 @@ Set `externalEnabled` and `internalEnabled` according to the ingress endpoints y
 When an ingress is enabled, both `className` and `host` are required for that ingress.
 
 #### Redis Configuration
+Redis is disabled by default (`redis.enabled: false`). Enable it to deploy the Redis cache and its service and network policy.
+
 ```yaml
 redis:
   enabled: true
+  name: redis
   image: <redis-image>
   port: 6379
   replicas: 1
@@ -119,22 +127,16 @@ env:
 ```
 
 #### Required Secret Inputs
-The application expects three Kubernetes Secret references to be provided through values:
+The application expects one Kubernetes Secret reference to be provided through values:
 
 ```yaml
 secrets:
   sessionSecret:
     name: <session-secret-name>
     key: <session-secret-key>
-  notifyKey:
-    name: <notify-secret-name>
-    key: <notify-secret-key>
-  queryKey:
-    name: <query-secret-name>
-    key: <query-secret-key>
 ```
 
-If `externalSecrets.enabled` is used, these secret names/keys are still the inputs the application consumes.
+If `externalSecrets.enabled` is used, this secret name/key is still the input the application consumes.
 
 For External Secrets integration, each secret entry can also include:
 
@@ -158,7 +160,9 @@ externalSecrets:
     kind: SecretStore
 ```
 
-`secretStoreRef` points to an existing `SecretStore` (or `ClusterSecretStore`) resource where provider details (for example AWS Secrets Manager region/auth) are defined.
+`secretStoreRef` points to an existing `SecretStore` (or `ClusterSecretStore`) resource where provider details (for example AWS Secrets Manager region/auth) are defined. `externalSecrets.refreshInterval` (default `1h`) controls how often the secrets are re-synced.
+
+The chart does not inject `NOTIFY_KEY` or `QUERY_KEY`. If the application needs either, supply it through `envFromSecret` below.
 
 #### Environment Variables From A Secret
 
@@ -167,7 +171,7 @@ Config that should not be held in the deployment repository can be supplied from
 ```yaml
 envFromSecret:
   enabled: true
-  name:viptt-app-config
+  name: viptt-app-config
   remoteKey: <remote-secret-name-or-path>
 ```
 
@@ -183,16 +187,19 @@ The remote secret is expected to be a JSON object whose keys are the environment
 }
 ```
 
-Precedence is worth noting. `envFrom` sources are applied in order, so this Secret overrides any key of the same name in the ConfigMap. Variables set explicitly in the container `env` list (`TZ`, `NODE_TLS_REJECT_UNAUTHORIZED`, `REDIS_PORT`, `REDIS_HOST`, `USE_MOCKS`, `SESSION_SECRET`, `NOTIFY_KEY`, `QUERY_KEY`) always win and cannot be overridden this way.
+Precedence is worth noting. `envFrom` sources are applied in order, so this Secret overrides any key of the same name in the ConfigMap. Variables set explicitly in the container `env` list (`TZ`, `NODE_TLS_REJECT_UNAUTHORIZED`, `REDIS_PORT`, `REDIS_HOST`, `USE_MOCKS`, `SESSION_SECRET`) always win and cannot be overridden this way.
 
 ## Validation
 
 From the repository root, with Helm and the `helm-unittest` plugin installed:
 
 ```sh
-helm lint charts/viptt
+helm lint charts/viptt --strict
+helm template viptt charts/viptt | kubeconform -strict -ignore-missing-schemas -summary
 bash test/helm/app-name-test.sh
 ```
+
+To check an environment, add `-f <path-to-environment-values.yaml>` to the `helm lint` and `helm template` commands.
 
 The helper tests use a temporary chart fixture so test resources are not included in deployments.
 
@@ -273,6 +280,7 @@ Network policies restrict traffic to and from the application:
 - External ingress from namespaces labeled `name=ingress-external` and optional CIDRs in `networkPolicies.externalIngressCIDRs`
 - Internal ingress from namespaces labeled `name=ingress-internal` and optional CIDRs in `networkPolicies.internalIngressCIDRs`
 - Redis access only from application pods
+- Egress from the application to DNS (`kube-system`), to Redis, and optionally to the CIDRs in `networkPolicies.egress.redisServiceCIDRs` (Redis port) and `networkPolicies.egress.externalHttpsCIDRs` (TCP 443)
 
 Enable/disable with:
 ```yaml
@@ -283,7 +291,13 @@ networkPolicies:
   internalIngressCIDRs: []
   externalIngressCIDRs: []
   redisAccess: true
+  egress:
+    enabled: true
+    redisServiceCIDRs: []
+    externalHttpsCIDRs: []
 ```
+
+Under default-deny, the application can only reach external HTTPS endpoints that are covered by `egress.externalHttpsCIDRs`.
 
 #### Why the CIDR lists matter
 
