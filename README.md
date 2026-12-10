@@ -2,7 +2,7 @@
 
 ## Description
 
-Visa Processing Time's tool is a customer self serving form that calculates whether the visa applicant is within a decision response window or not (In SLA or not) and also a date is provided to the customer of when they will hear back from the Home Office. 
+Visa Processing Times tool is a customer self serving form that calculates whether the visa applicant is within a decision response window or not (In SLA or not) and also a date is provided to the customer of when they will hear back from the Home Office. 
 
 The application is built using [HOF (Home Office Forms) framework](https://github.com/UKHomeOfficeForms/hof)
 
@@ -10,9 +10,9 @@ Estimated response time for visa applications is calculated according to SLA, ex
 
 Bank holiday data is fetched from the [Gov.UK Bank Holidays API](https://www.api.gov.uk/gds/bank-holidays/#bank-holidays).
 
-Data will be written to a file, which is updated when the server is restarted, then the app will attempt to fetch the latest bank holiday data and update the file every 24 hours. It is also updated when the application is run locally, and then checked in to version control. This ensures there is an offline backup of this data.
+Data will be written to a file ([bank_hols_data.json](apps/viptt/data/bank_hols_data.json)), which is updated when the server is restarted, then the app will attempt to fetch the latest bank holiday data and update the file every 24 hours. It is also updated when the application is run locally, and then checked in to version control. This ensures there is an offline backup of this data.
 
-SLA data is stored in JSON and checked in to version control. Currently, there is only one set of SLA data. However in the future we may need to support multiple versions of the SLA data.
+SLA data is stored in JSON ([sla_data.json](apps/viptt/data/sla_data.json)) and checked in to version control. Currently, there is only one set of SLA data. However in the future we may need to support multiple versions of the SLA data.
 
 ## Install & Run the Application locally
 
@@ -23,7 +23,7 @@ SLA data is stored in JSON and checked in to version control. Currently, there i
 
 ### Setup
 
-1. Create a `.env` file in the root directory and populate it with all the required environment variables for the project.
+1. Create a `.env` file in the root directory by copying [.env.example](.env.example), and populate it with all the required environment variables for the project.
 2. Install dependencies using the command `yarn`.
 3. Start the service in development mode using `yarn run start:dev`.
 
@@ -34,6 +34,7 @@ You can containerise the application using [Docker](https://www.docker.com). The
 ### Prerequisites
 
    - [Docker](https://www.docker.com)
+   - Access to the HOF AWS ECR registry: run `make ecr-login` before the first build (see [Build & Run the Production Docker Image locally](#build--run-the-production-docker-image-locally)). The base image is `linux/amd64` only, so on Apple Silicon Macs it runs under emulation.
 
 ### Setup
 
@@ -49,6 +50,34 @@ By following these steps, you should be able to install and run your application
 
 5. Run the necessary commands to install dependencies `yarn` and `yarn start:dev` to start your application.
 
+## Build & Run the Production Docker Image locally
+
+The [Dockerfile](Dockerfile) builds the same image that CI deploys. Its base image (`hof/hof-nodejs`) is pulled from the HOF AWS ECR registry by digest, and is published for `linux/amd64` only. On Apple Silicon (arm64) Macs the image is built and run under emulation with `--platform linux/amd64`, which the [Makefile](Makefile) does for you.
+
+### Prerequisites
+
+- [Docker](https://www.docker.com)
+- [AWS CLI](https://aws.amazon.com/cli/) with SSO access to the `HOFNotProd` profile (to pull the base image from ECR)
+- `make`, `curl` and `openssl` (preinstalled on macOS)
+
+### Setup
+
+1. Log in to AWS SSO and authenticate Docker with ECR (repeat when the login expires):
+   ```bash
+   make ecr-login
+   ```
+2. Build the image and start the app with a Redis container:
+   ```bash
+   make up
+   ```
+3. Check the app responds, then open http://localhost:8080:
+   ```bash
+   make smoke
+   ```
+4. Stop the containers with `make stop`, or remove the containers, network and image with `make clean`.
+
+Run `make help` to list all targets (`build`, `run`, `logs`, `shell`, and so on). If a `.env` file exists it is passed to the app container; otherwise the app runs with `NODE_ENV=development`. `REDIS_HOST` is always pointed at the Redis container, and a random 32-byte `SESSION_SECRET` is generated on each run (HOF rejects shorter secrets). Variables can be overridden on the command line, for example `make run PORT=8081` or `make ecr-login AWS_PROFILE=HOFNotProd-Admin`.
+
 ## Install & Run the Application locally with VS Code Dev Containers
 
 Alternatively, if you are using [Visual Studio Code](https://code.visualstudio.com/) (VS Code), you can run the application with a [VS Code Dev Containers](https://code.visualstudio.com/docs/devcontainers/containers).
@@ -57,7 +86,8 @@ The `.devcontainer` folder contains the necessary configuration files for the de
 
 ### Prerequisites
    - [Docker](https://www.docker.com)
-   - [VS Code Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extention
+   - [VS Code Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension
+   - Access to the HOF AWS ECR registry: run `make ecr-login` before opening the devcontainer
 
 ### Setup
 
@@ -65,7 +95,7 @@ By following these steps, you should be able to run your application using a dev
 
 1. Make sure you have Docker installed and running on your machine. Docker is needed to create and manage your containers.
 
-2. Install the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extention in VS Code. This extension allows you to develop inside a containerised environment.
+2. Install the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension in VS Code. This extension allows you to develop inside a containerised environment.
 
 3. To configure your dev environment, copy `/.devcontainer/devcontainer.env.sample` to `devcontainer.env` in the same directory and fill in the necessary values. This ensures your development container is set up with the required environment variables.
 
@@ -81,7 +111,7 @@ By following these steps, you should be able to run your application using a dev
 
 Tests are run using [Jest](https://jestjs.io/).
 
-Run all tests:
+Run all tests (linting and unit tests):
 ```bash
 yarn run test
 ```
@@ -93,3 +123,34 @@ Run linting:
 ```bash
 yarn run test:lint
 ```
+Run the end-to-end tests ([Playwright](https://playwright.dev) with `playwright-bdd`, in [e2e-tests](e2e-tests)):
+```bash
+yarn run test:e2e
+```
+Use `yarn run test:e2e:headed` to watch the browser and `yarn run test:e2e:report` to open the last report.
+
+## Deployment
+
+The application is deployed to Kubernetes with the Helm chart in [charts/viptt](charts/viptt). Argo CD renders the chart from the `main` branch of this repository, using the per-environment `values.yaml` and `Application` manifests in [UKHomeOffice/hof-deploy](https://github.com/UKHomeOffice/hof-deploy) (`argocd/notprod/uat/viptt`, `argocd/prod/stg/viptt` and `argocd/prod/prod/viptt`). A chart change only reaches an environment after it is merged to `main` and Argo CD syncs the application.
+
+Each environment reads its secrets from AWS Secrets Manager through External Secrets and an `aws-secretstore` SecretStore:
+
+| Environment | Secret holding `session-secret` | Secret for `envFromSecret` (`viptt-app-config`) |
+| --- | --- | --- |
+| uat | `viptt-uat-secrets` | `viptt-uat-configmap` |
+| stg | `viptt-stg-secrets` | `viptt-stg-configmap` |
+| prod | `viptt-prod-secrets` | `viptt-prod-configmap` |
+
+`SESSION_SECRET` is the only secret the chart injects as a named environment variable. Any other sensitive configuration, such as `NOTIFY_KEY`, is supplied as a key of the `envFromSecret` secret. See the [chart README](charts/viptt/README.md) for all chart values.
+
+### Validating the chart
+
+With [Helm](https://helm.sh), the [helm-unittest](https://github.com/helm-unittest/helm-unittest) plugin and [kubeconform](https://github.com/yannh/kubeconform) installed:
+
+```bash
+helm lint charts/viptt --strict
+helm template viptt charts/viptt | kubeconform -strict -ignore-missing-schemas -summary
+bash test/helm/app-name-test.sh
+```
+
+To check an environment, add `-f <path-to-hof-deploy>/argocd/<environment>/viptt/values.yaml` to the `helm lint` and `helm template` commands. The same lint and tests run in CI through `.github/workflows/chart-lint-validate.yml`.

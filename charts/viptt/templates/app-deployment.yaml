@@ -77,16 +77,6 @@ spec:
             secretKeyRef:
               name: {{ required "secrets.sessionSecret.name is required" .Values.secrets.sessionSecret.name }}
               key: {{ required "secrets.sessionSecret.key is required" .Values.secrets.sessionSecret.key }}
-        - name: NOTIFY_KEY
-          valueFrom:
-            secretKeyRef:
-              name: {{ required "secrets.notifyKey.name is required" .Values.secrets.notifyKey.name }}
-              key: {{ required "secrets.notifyKey.key is required" .Values.secrets.notifyKey.key }}
-        - name: QUERY_KEY
-          valueFrom:
-            secretKeyRef:
-              name: {{ required "secrets.queryKey.name is required" .Values.secrets.queryKey.name }}
-              key: {{ required "secrets.queryKey.key is required" .Values.secrets.queryKey.key }}
         - name: USE_MOCKS
           value: {{ .Values.env.USE_MOCKS | quote }}
         {{- if .Values.healthChecks.enabled }}
