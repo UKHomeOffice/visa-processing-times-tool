@@ -34,6 +34,7 @@ You can containerise the application using [Docker](https://www.docker.com). The
 ### Prerequisites
 
    - [Docker](https://www.docker.com)
+   - Access to the HOF AWS ECR registry: run `make ecr-login` before the first build (see [Build & Run the Production Docker Image locally](#build--run-the-production-docker-image-locally)). The base image is `linux/amd64` only, so on Apple Silicon Macs it runs under emulation.
 
 ### Setup
 
@@ -49,6 +50,34 @@ By following these steps, you should be able to install and run your application
 
 5. Run the necessary commands to install dependencies `yarn` and `yarn start:dev` to start your application.
 
+## Build & Run the Production Docker Image locally
+
+The [Dockerfile](Dockerfile) builds the same image that CI deploys. Its base image (`hof/hof-nodejs`) is pulled from the HOF AWS ECR registry by digest, and is published for `linux/amd64` only. On Apple Silicon (arm64) Macs the image is built and run under emulation with `--platform linux/amd64`, which the [Makefile](Makefile) does for you.
+
+### Prerequisites
+
+- [Docker](https://www.docker.com)
+- [AWS CLI](https://aws.amazon.com/cli/) with SSO access to the `HOFNotProd` profile (to pull the base image from ECR)
+- `make`, `curl` and `openssl` (preinstalled on macOS)
+
+### Setup
+
+1. Log in to AWS SSO and authenticate Docker with ECR (repeat when the login expires):
+   ```bash
+   make ecr-login
+   ```
+2. Build the image and start the app with a Redis container:
+   ```bash
+   make up
+   ```
+3. Check the app responds, then open http://localhost:8080:
+   ```bash
+   make smoke
+   ```
+4. Stop the containers with `make stop`, or remove the containers, network and image with `make clean`.
+
+Run `make help` to list all targets (`build`, `run`, `logs`, `shell`, and so on). If a `.env` file exists it is passed to the app container; otherwise the app runs with `NODE_ENV=development`. `REDIS_HOST` is always pointed at the Redis container, and a random 32-byte `SESSION_SECRET` is generated on each run (HOF rejects shorter secrets). Variables can be overridden on the command line, for example `make run PORT=8081` or `make ecr-login AWS_PROFILE=HOFNotProd-Admin`.
+
 ## Install & Run the Application locally with VS Code Dev Containers
 
 Alternatively, if you are using [Visual Studio Code](https://code.visualstudio.com/) (VS Code), you can run the application with a [VS Code Dev Containers](https://code.visualstudio.com/docs/devcontainers/containers).
@@ -58,6 +87,7 @@ The `.devcontainer` folder contains the necessary configuration files for the de
 ### Prerequisites
    - [Docker](https://www.docker.com)
    - [VS Code Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension
+   - Access to the HOF AWS ECR registry: run `make ecr-login` before opening the devcontainer
 
 ### Setup
 
