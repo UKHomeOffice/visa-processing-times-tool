@@ -8,16 +8,16 @@ on:
         branches:
             - main
             - CCL-*
- 
+  
 jobs:
-    # Temporarily disabled actual VIPTT image jobs while CVE fixes are in progress.
-    # TODO: Re-enable the real VIPTT image jobs once CVEs are remediated.
+    # Pull request images only (tag pr-<number>-<head sha>). Main images come from build-scan-hofprod and reach the
+    # nonprod ECR through registry replication (hof-terraform infrastructure/ecr-registry-replication).
     build-scan-hofnotprod:
         if: github.event_name == 'pull_request'
         permissions:
             contents: read
             id-token: write
-        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/.github/workflows/build-scan-push.yml@1.5.3
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/.github/workflows/build-scan-push.yml@1.5.0
         with:
             working_directory: "."
             dockerfile: "Dockerfile"
@@ -35,7 +35,7 @@ jobs:
         permissions:
             contents: read
             id-token: write
-        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/.github/workflows/build-scan-push.yml@1.5.3
+        uses: Home-Office-Digital/core-cloud-workflow-docker-actions/.github/workflows/build-scan-push.yml@1.5.0
         with:
             working_directory: "."
             dockerfile: "Dockerfile"
@@ -44,4 +44,4 @@ jobs:
             tag_latest: false
         secrets:
             AWS_ECR_ACCOUNT_ID: ${{ secrets.HOFPROD_AWS_ECR_ACCOUNT_ID }}
-            ROLE_TO_ASSUME: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }} 
+            ROLE_TO_ASSUME: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }}
