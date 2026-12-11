@@ -5,6 +5,7 @@ const env = process.env.NODE_ENV || 'production';
 
 module.exports = {
   bankHolidaysApi: 'https://www.gov.uk/bank-holidays.json',
+  bankHolidaysApiTimeoutMs: parseInt(process.env.BANK_HOLIDAYS_API_TIMEOUT_MS, 10) || 5000,
   inputDateFormat: 'YYYY-MM-DD',
   displayDateFormat: 'D MMMM YYYY',
   env: env,

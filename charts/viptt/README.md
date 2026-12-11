@@ -252,7 +252,14 @@ healthChecks:
     path: /healthz/readiness
     initialDelaySeconds: 15
     periodSeconds: 5
+  startup:
+    enabled: true
+    path: /healthz/ping
+    periodSeconds: 5
+    failureThreshold: 24
 ```
+
+The startup probe holds off liveness and readiness checks until the app first answers, allowing up to `periodSeconds * failureThreshold` (2 minutes by default) to start. Set `healthChecks.startup.enabled: false` to remove it.
 
 The nginx sidecar and Redis container also use TCP liveness and readiness probes by default. Configure their timings under `nginx.healthChecks` and `redis.healthChecks`.
 
