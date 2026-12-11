@@ -6,6 +6,7 @@ const fs = require('fs/promises');
 const config = require('../../../config');
 const inputDateFormat = config.inputDateFormat;
 const bankHolidaysApi = config.bankHolidaysApi;
+const bankHolidaysApiTimeoutMs = config.bankHolidaysApiTimeoutMs;
 
 const BH_FILE_PATH = '/../data/bank_hols_data.json';
 const DEFAULT_COUNTRY = 'england-and-wales';
@@ -73,7 +74,9 @@ module.exports = class BankHolidays {
    */
   async saveBankHolidays() {
     try {
-      const model = new Model();
+      // HOF only applies a timeout from the model options, not per fetch call.
+      // Without one a stalled connection never settles.
+      const model = new Model({}, { timeout: bankHolidaysApiTimeoutMs });
       const params = {
         url: bankHolidaysApi,
         method: 'GET'

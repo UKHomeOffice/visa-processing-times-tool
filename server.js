@@ -14,15 +14,11 @@ settings = Object.assign({}, settings, {
 });
 
 
+const refreshBankHolidays = () => new BankHolidays().saveBankHolidays()
+  .catch(err => logger.log('error', `Error saving bank holidays : ${err}`));
+
 // overwrite bank holiday json once a day
-setInterval(() => {
-  try {
-    const bankHolidays = new BankHolidays();
-    bankHolidays.saveBankHolidays();
-  } catch (err) {
-    logger.log('error', `Error saving bank holidays : ${err}`);
-  }
-}, 1000 * 60 * 60 * 24);
+setInterval(refreshBankHolidays, 1000 * 60 * 60 * 24);
 
 
 const startApp = () => {
@@ -101,15 +97,11 @@ const startApp = () => {
   module.exports = app;
 };
 
-// We'll overwrite bank holiday json with latest from API data
-// before starting the application
-const bankHolidays = new BankHolidays();
-
-bankHolidays.saveBankHolidays()
-  .then(startApp, err => {
-    // If we are unable to fetch bank hols data and save the file,
-    // then attempt to load an existing one.
-    // If we can load an existing file, then launch the app anyway.
-    logger.log('error', `Error saving bank holidays on app start : ${err}`);
-    bankHolidays.loadBankHolidays().then(startApp);
+// Start from the bundled bank holiday json so startup never waits on the
+// GOV.UK API, then refresh it from the API in the background.
+new BankHolidays().loadBankHolidays()
+  .catch(err => logger.log('error', `Error loading bank holidays on app start : ${err}`))
+  .then(() => {
+    startApp();
+    refreshBankHolidays();
   });

@@ -133,6 +133,16 @@ Use `yarn run test:e2e:headed` to watch the browser and `yarn run test:e2e:repor
 
 The application is deployed to Kubernetes with the Helm chart in [charts/viptt](charts/viptt). Argo CD renders the chart from the `main` branch of this repository, using the per-environment `values.yaml` and `Application` manifests in [UKHomeOffice/hof-deploy](https://github.com/UKHomeOffice/hof-deploy) (`argocd/notprod/uat/viptt`, `argocd/prod/stg/viptt` and `argocd/prod/prod/viptt`). A chart change only reaches an environment after it is merged to `main` and Argo CD syncs the application.
 
+### Building and promoting application images
+
+The [build and scan workflow](.github/workflows/build-scan-push.yml) uses the shared Docker build-and-scan workflow:
+
+- Pull requests targeting `main` build and scan an image in the HOF non-production ECR registry. Its tag is `pr-<pull request number>-<head commit SHA>`; these images are not promoted to UAT.
+- A push to `main` builds and scans an image in the HOF production ECR registry, tagged with the commit SHA. Registry replication makes the image available in non-production ECR.
+- After that main-branch build succeeds, the `promote-image-to-uat` job calls the shared HOF promotion workflow. It uses the `viptt/viptt-app` ECR repository and the UAT values file `argocd/notprod/uat/viptt/values.yaml` in `UKHomeOffice/hof-deploy`. Argo CD then applies the UAT configuration.
+
+The workflow is also triggered by pushes to `CCL-*` branches, but its image build and promotion jobs are limited to pull requests and pushes to `main`. Configure the required AWS role/account and GitHub App credentials as repository Actions secrets; the workflow references them by name.
+
 Each environment reads its secrets from AWS Secrets Manager through External Secrets and an `aws-secretstore` SecretStore:
 
 | Environment | Secret holding `session-secret` | Secret for `envFromSecret` (`viptt-app-config`) |

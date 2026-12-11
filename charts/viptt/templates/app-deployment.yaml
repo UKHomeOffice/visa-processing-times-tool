@@ -92,6 +92,16 @@ spec:
             port: {{ .Values.containerPorts.app }}
           initialDelaySeconds: {{ .Values.healthChecks.readiness.initialDelaySeconds }}
           periodSeconds: {{ .Values.healthChecks.readiness.periodSeconds }}
+        {{- with .Values.healthChecks.startup }}
+        {{- if .enabled }}
+        startupProbe:
+          httpGet:
+            path: {{ .path }}
+            port: {{ $.Values.containerPorts.app }}
+          periodSeconds: {{ .periodSeconds }}
+          failureThreshold: {{ .failureThreshold }}
+        {{- end }}
+        {{- end }}
         {{- end }}
         resources:
           {{- toYaml .Values.resources.app | nindent 10 }}

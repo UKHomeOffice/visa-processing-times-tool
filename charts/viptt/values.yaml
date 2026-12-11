@@ -87,6 +87,13 @@ healthChecks:
     initialDelaySeconds: 15
     periodSeconds: 5
     path: /healthz/readiness
+  # Liveness and readiness are held off until this passes, so a slow start is
+  # not killed. Allows periodSeconds * failureThreshold (2 minutes) to start.
+  startup:
+    enabled: true
+    path: /healthz/ping
+    periodSeconds: 5
+    failureThreshold: 24
 
 # ConfigMap data
 configMap:

@@ -79,6 +79,18 @@ describe('BankHolidays', () => {
       await bankHolidays.saveBankHolidays();
       expect(fs.writeFile).toHaveBeenCalled();
     });
+
+    test('saveBankHolidays sets a request timeout on the model', async () => {
+      await bankHolidays.saveBankHolidays();
+      expect(Model).toHaveBeenCalledWith({}, { timeout: 5000 });
+    });
+
+    test('saveBankHolidays rejects when the API returns no valid data', async () => {
+      Model.mockImplementation(() => ({
+        fetch: jest.fn().mockResolvedValue(new Error('Connection timed out'))
+      }));
+      await expect(bankHolidays.saveBankHolidays()).rejects.toThrow('Failed to retrieve data');
+    });
   });
 
   describe('loadBankHolidays', () => {
