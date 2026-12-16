@@ -2110,11 +2110,6 @@ binary-extensions@^2.0.0:
   resolved "https://registry.yarnpkg.com/binary-extensions/-/binary-extensions-2.3.0.tgz#f6e14a97858d327252200242d4ccfe522c445522"
   integrity sha512-Ceh+7ox5qe7LJuLHoY0feh3pHuUDHAcRUeyL2VYghZwfpkNIy/+8Ocg0a3UuSoYzavmylwuLWQOf3hl0jjMMIw==
 
-bl@^7.0.21:
-  version "7.0.21"
-  resolved "https://registry.yarnpkg.com/bl/-/bl-7.0.21.tgz#cc2cd701112dce65152dad2970b6675f20645d40"
-  integrity sha512-HkC41oGpcmaEjpV1yy+GBiWlG3W6/2p5TE0taMvn+BrCnoGcAhWdc2g20c2tk9ZopSiqbSuwNk7X/gyM49Ofbg==
-
 bluebird@^3.7.2:
   version "3.7.2"
   resolved "https://registry.yarnpkg.com/bluebird/-/bluebird-3.7.2.tgz#9f229c15be272454ffa973ace0dbee79a1b0c36f"

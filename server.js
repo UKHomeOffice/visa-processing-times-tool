@@ -3,7 +3,7 @@
 const hof = require('hof');
 const config = require('./config.js');
 const busboy = require('busboy');
-const bl = require('bl');
+const { buffer } = require('node:stream/consumers');
 const logger = require('hof/lib/logger')({ env: config.env });
 let settings = require('./hof.settings');
 const BankHolidays = require('./apps/viptt/models/bank-holidays');
@@ -41,16 +41,15 @@ const startApp = () => {
           }
         });
 
+        const pendingFiles = [];
+        let fileError;
+
         bb.on('field', (key, value) => {
           req.body[key] = value;
         });
 
         bb.on('file', (key, file, fileInfo) => {
-          file.pipe(bl((err, d) => {
-            if (err) {
-              logger.log('error', `Error processing file : ${err}`);
-              return;
-            }
+          pendingFiles.push(buffer(file).then(d => {
             if (!(d.length || fileInfo.filename)) {
               logger.log('warn', 'Empty file received');
               return;
@@ -71,6 +70,9 @@ const startApp = () => {
             } else {
               req.files[key] = fileData;
             }
+          }).catch(err => {
+            logger.log('error', `Error processing file : ${err}`);
+            fileError = fileError || err;
           }));
         });
 
@@ -83,7 +85,7 @@ const startApp = () => {
 
         bb.on('finish', function () {
           if (!error) {
-            next();
+            Promise.all(pendingFiles).then(() => next(fileError));
           }
         });
         req.files = req.files || {};
