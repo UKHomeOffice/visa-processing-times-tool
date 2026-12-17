@@ -1,0 +1,48 @@
+suite: app secret references
+templates:
+  - app-deployment.yaml
+tests:
+  - it: injects the configured session secret without Notify credentials
+    set:
+      secrets.sessionSecret.name: session-secret
+      secrets.sessionSecret.key: session-key
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SESSION_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: session-secret
+                key: session-key
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NOTIFY_KEY
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: QUERY_KEY
+          any: true
+
+  - it: renders without Notify secret values
+    set:
+      secrets.notifyKey: null
+      secrets.queryKey: null
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: requires the session secret name
+    set:
+      secrets.sessionSecret.name: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: secrets.sessionSecret.name is required
+
+  - it: requires the session secret key
+    set:
+      secrets.sessionSecret.key: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: secrets.sessionSecret.key is required
