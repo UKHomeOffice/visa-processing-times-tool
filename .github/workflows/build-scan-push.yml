@@ -36,8 +36,8 @@ jobs:
               uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/actions/login@1.0.0
               with:
                 aws_region: "eu-west-2"
-                role_to_assume: ${{ secrets.HOFNOTPROD_ROLE_TO_ASSUME }}
-                account_id: ${{ secrets.HOFNOTPROD_AWS_ECR_ACCOUNT_ID }}
+                role_to_assume: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }}
+                account_id: ${{ secrets.HOFPROD_AWS_ECR_ACCOUNT_ID }}
 
             - name: Build Docker Image
               uses: Home-Office-Digital/core-cloud-workflow-docker-actions/actions/build@1.5.2
