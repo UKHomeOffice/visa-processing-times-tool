@@ -46,6 +46,6 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "playwright": "1.66.1",
-    "playwright-bdd": "^9.2.1"
+    "playwright-bdd": "^10.0.0"
   }
 }
